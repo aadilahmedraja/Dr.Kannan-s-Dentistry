@@ -5,6 +5,12 @@
    Gold is a light, never an ink. Where gold carries text it
    steps down to --gold-ink, which clears 4.5:1 on paper.
    ============================================================ */
+
+/* The hidden attribute only sets display:none at the UA level, so any
+   later `display` rule silently un-hides the element. This makes `hidden`
+   mean hidden everywhere, which is what the markup assumes. */
+[hidden]{display:none !important}
+
 :root{
   --paper:#FBFAF8;
   --porcelain:#F2EFE9;
@@ -31,7 +37,7 @@
   --sans:"Hanken Grotesk", system-ui, -apple-system, sans-serif;
 
   --gut:clamp(1.25rem, 5vw, 5.5rem);
-  --section:clamp(5rem, 11vw, 10rem);
+  --section:clamp(4rem, 8.5vw, 7.5rem);
   --soft:cubic-bezier(.22,1,.36,1);
 }
 
@@ -72,7 +78,7 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{
   margin:0;background:var(--paper);color:var(--ink);
   overflow-x:clip;max-width:100%;
-  font-family:var(--sans);font-weight:300;line-height:1.5;
+  font-family:var(--sans);font-weight:400;line-height:1.5;
   -webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
 img,svg,video{display:block;max-width:100%}
@@ -112,7 +118,7 @@ a{color:inherit}
   --hair:rgba(255,255,255,.14);
   --hair-soft:rgba(255,255,255,.08);
   --hair-strong:rgba(255,255,255,.24);
-  --muted:rgba(243,239,232,.45);
+  --muted:rgba(243,239,232,.7);
   --muted-soft:rgba(243,239,232,.3);
   --slot-bg:rgba(255,255,255,.04);
   background:var(--obsidian);
@@ -187,8 +193,10 @@ a{color:inherit}
    Display headings are split into lines and each line rises out of its own
    overflow box. It is the one entrance that is allowed to be theatrical,
    and it only ever runs on an h1/h2. */
-.line{display:block;overflow:hidden}
-.line > span{display:block;transform:translateY(105%);transition:transform 1s var(--soft)}
+/* The mask reaches below the baseline box so g, y and p keep their tails at
+   tight line-heights; the negative margin leaves the line spacing unchanged. */
+.line{display:block;overflow:hidden;padding-bottom:.24em;margin-bottom:-.24em}
+.line > span{display:block;transform:translateY(135%);transition:transform 1s var(--soft)}
 .js .lines.in .line > span{transform:none}
 .lines.in .line:nth-child(2) > span{transition-delay:.09s}
 .lines.in .line:nth-child(3) > span{transition-delay:.18s}
@@ -222,57 +230,95 @@ a{color:inherit}
    Muted (autoplay requires it), once per session, always skippable,
    and it fades into a hero of the same darkness so there is no cut.
    ============================================================ */
+/* ============================================================
+   INTRO
+
+   The client's lockup, traced to vector and animated in three beats:
+   the tooth draws itself along its own pen stroke, the wordmark rises,
+   the tagline follows. No video, no raster — it is sharp on a 4K panel
+   and on a phone, and it weighs about 21 KB gzipped.
+   ============================================================ */
 #intro{
   position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
-  /* sampled from the film's own background, so letterboxing is invisible */
-  background:#262626;transition:opacity .7s var(--soft);overflow:hidden;
+  background:var(--obsidian);transition:opacity .7s var(--soft);overflow:hidden;
+  padding:0 clamp(1.5rem,7vw,6rem);
 }
 #intro.out{opacity:0;pointer-events:none}
-/* The film is 4:3 and the logo sits between 18% and 70% of its height.
-   On landscape screens a cover crop keeps all of that (the safe window is
-   12–88%), nudged up slightly so even 21:9 stays clear. On portrait
-   phones a cover crop would throw away half the wordmark, so it switches
-   to contain and lets the matched background fill the gap. */
-#intro img{
-  position:absolute;inset:0;width:100%;height:100%;
-  object-fit:cover;object-position:center 40%;
-  animation:introIn 1s var(--soft) both;
+/* Fallback for when app.js never claims the overlay (missing file,
+   blocked script, a throw before the intro block). Pure CSS, so the
+   lockup still plays and still gets out of the way on its own. */
+#intro:not(.intro--js){animation:introAutoOut .7s 3.9s var(--soft) forwards}
+@keyframes introAutoOut{to{opacity:0;visibility:hidden;pointer-events:none}}
+
+.intro__bloom{
+  position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(54% 46% at 50% 44%,rgba(201,169,97,.17),transparent 70%);
+  animation:introBloom 1.6s .45s var(--soft) forwards;
 }
-@media (max-aspect-ratio: 1/1){
-  #intro img{object-fit:contain;object-position:center}
-  #intro .vignette{background:radial-gradient(90% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.4))}
+@keyframes introBloom{to{opacity:1}}
+
+/* one hairline crossing at the moment the mark closes */
+.intro__sweep{
+  position:absolute;left:0;top:50%;height:1px;width:44vw;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  transform:translate(-48vw,-50%);
+  animation:introSweep 1.5s 1.25s var(--soft) forwards;
 }
-@keyframes introIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
-/* This film ends dark, close to the hero's own ground, so the handoff is
-   already gentle. The bridge stays as a short settle to the exact hero
-   colour rather than the rescue it had to be for the previous cream film. */
+@keyframes introSweep{
+  0%{transform:translate(-48vw,-50%);opacity:0}
+  16%{opacity:1}84%{opacity:1}
+  100%{transform:translate(106vw,-50%);opacity:0}
+}
+
+.intro__logo{position:relative;width:100%;max-width:56rem}
+.kd-logo{overflow:visible;display:block;width:100%;height:auto;color:var(--paper)}
+
+/* the tooth is uncovered along its own stroke */
+/* pathLength="100" on the pen normalises its length, so the dash maths is
+   exact whatever the real arc length turns out to be. */
+#kd-pen{
+  stroke-dasharray:100;stroke-dashoffset:100;
+  animation:introDraw 1.7s .3s var(--soft) forwards;
+}
+@keyframes introDraw{to{stroke-dashoffset:0}}
+#kd-tooth{color:var(--gold)}
+
+#kd-word,#kd-tag{opacity:0}
+#kd-word{animation:introRise 1s 1.35s var(--soft) forwards}
+#kd-tag{animation:introRise 1s 1.75s var(--soft) forwards;color:var(--gold-light)}
+@keyframes introRise{
+  from{opacity:0;transform:translateY(26px)}
+  to{opacity:1;transform:none}
+}
+
+/* darkens to the hero's own ground before lifting, so there is no cut */
 #introFade{
   position:absolute;inset:0;z-index:3;pointer-events:none;
-  background:var(--obsidian);opacity:0;transition:opacity .5s var(--soft);
+  background:var(--obsidian);opacity:0;transition:opacity .45s var(--soft);
 }
 #intro.dim #introFade{opacity:1}
-#intro .vignette{
-  position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(78% 62% at 50% 50%,transparent 42%,rgba(0,0,0,.55));
-}
-/* a gold hairline that fills for the length of the film */
+
 #introBar{position:absolute;left:0;bottom:0;height:1px;width:0;background:var(--gold);
   box-shadow:0 0 10px rgba(201,169,97,.8)}
+
 #skip{
-  position:absolute;right:1.5rem;bottom:2rem;z-index:2;background:none;border:0;cursor:pointer;
-  font-family:inherit;font-size:.625rem;letter-spacing:.22em;text-transform:uppercase;
+  position:absolute;right:1.5rem;bottom:2rem;z-index:4;background:none;border:0;cursor:pointer;
+  font-family:inherit;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;
   color:rgba(251,250,248,.55);transition:color .3s;
   display:flex;align-items:center;gap:.5rem;
-  animation:rise .6s 1s var(--soft) both;
+  opacity:0;animation:introRise .6s 1s var(--soft) forwards;
 }
 #skip:hover{color:var(--paper)}
-#replayIntro{
-  background:none;border:0;padding:0;cursor:pointer;font:inherit;
-  color:inherit;letter-spacing:inherit;text-transform:inherit;
-  border-bottom:1px solid currentColor;transition:color .3s;
-}
-#replayIntro:hover{color:var(--gold-light)}
 #skip i{display:block;width:1.5rem;height:1px;background:currentColor}
+
+/* Reduced motion: the lockup is simply there. */
+@media(prefers-reduced-motion:reduce){
+  #kd-pen{stroke-dashoffset:0;animation:none}
+  #kd-word,#kd-tag,.intro__bloom,#skip{opacity:1;animation:none}
+  .intro__sweep{display:none}
+  /* no animation to wait out, so the no-JS fallback clears at once */
+  #intro:not(.intro--js){opacity:0;visibility:hidden;pointer-events:none;animation:none}
+}
 
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .rise{animation:rise .8s var(--soft) both}
@@ -297,9 +343,39 @@ body.nav-dark #burger i{background:var(--paper)}
 body.nav-dark header.nav.solid{background:rgba(10,14,18,.92);border-bottom-color:rgba(255,255,255,.12)}
 .nav__bar{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;height:4.5rem}
 @media(min-width:1080px){.nav__bar{height:5rem}}
-.nav__mark{font-family:var(--display);font-size:1.0625rem;text-decoration:none;
-  letter-spacing:-.01em;white-space:nowrap}
-@media(max-width:399.98px){.nav__mark{font-size:.9375rem}}
+/* The traced logo, inlined so the wordmark can take currentColor: the bar
+   flips between a near-white and a near-black background, and a fixed
+   colour would disappear against one of them. The tooth stays gold. */
+.nav__mark{display:flex;align-items:center;text-decoration:none;flex:0 0 auto;
+  color:var(--ink);
+  /* On a pale bar a white glint does not read as shine -- it rubs the dark
+     letters out as it passes. There the sweep is gold and gentler; over the
+     white wordmark on a dark bar it can be bright. */
+  --nl-glint:var(--gold);--nl-core:var(--gold-light);--nl-soft:.45;--nl-peak:.8}
+body.nav-dark .nav__mark,
+header.nav:not(.solid) .nav__mark{color:var(--paper);
+  /* The wordmark is already white here, so a white glint has no headroom and
+     reads as nothing. A warm gold sweep shows as a colour shift instead. */
+  --nl-glint:var(--gold);--nl-core:#FFE2A3;--nl-soft:.5;--nl-peak:.95}
+.nav__mark:focus-visible{outline:2px solid var(--gold);outline-offset:6px;border-radius:2px}
+/* The horizontal lockup is about 7.6:1, so height buys real legibility:
+   roughly three quarters of it is the lettering, against a quarter in the
+   stacked version. The bar is 80px, so these leave generous clearance. */
+.navlogo{display:block;width:auto;height:2.125rem;overflow:visible}
+@media(min-width:1080px){.navlogo{height:2.375rem}}
+@media(max-width:479.98px){.navlogo{height:1.875rem}}
+@media(max-width:359.98px){.navlogo{height:1.625rem}}
+
+/* The shine travels over the letterforms themselves, not a box behind them,
+   because the band is clipped by a mask built from the glyphs. --nl-travel
+   is written onto the element by the generator in viewBox units. */
+.navlogo__sheen{animation:navSheen 4.6s cubic-bezier(.5,0,.35,1) infinite}
+@keyframes navSheen{
+  0%{transform:translateX(0)}
+  55%,100%{transform:translateX(var(--nl-travel))}
+}
+.nav__mark:hover .navlogo__sheen{animation-duration:1.6s}
+@media(prefers-reduced-motion:reduce){.navlogo__sheen{display:none}}
 /* Six links, a long wordmark and a Book button need about 1024px. The
    breakpoint used to be 768px, which left the row overflowing across the
    whole tablet range. Below 1080px it collapses to the menu instead. */
@@ -366,13 +442,31 @@ body.nav-dark header.nav.solid{background:rgba(10,14,18,.92);border-bottom-color
 .wa:hover{background:var(--gold-light);gap:.625rem}
 .wa svg{width:1.375rem;height:1.375rem;flex:none}
 .wa span{
-  max-width:0;white-space:nowrap;font-size:.6875rem;letter-spacing:.16em;text-transform:uppercase;
+  max-width:0;overflow:hidden;white-space:nowrap;font-size:.6875rem;letter-spacing:.16em;text-transform:uppercase;
   font-weight:500;transition:max-width .45s var(--soft);
 }
 .wa:hover span,.wa:focus-visible span{max-width:12rem}
 @media(max-width:639.98px){
   .wa{height:3.25rem;padding:0 .9375rem}
-  .wa span{display:none}
+  .wa{display:none}
+}
+
+/* phones: contact bar */
+.mbar{display:none}
+@media(max-width:639.98px){
+  .mbar{
+    position:fixed;inset-inline:0;bottom:0;z-index:45;display:grid;grid-template-columns:1fr 1fr 1.3fr;
+    background:var(--navy-deep);border-top:1px solid rgba(201,169,97,.35);
+    padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;
+    transform:translateY(100%);transition:transform .4s var(--soft),visibility 0s .4s;
+  }
+  .mbar.on{transform:none;visibility:visible;transition:transform .4s var(--soft)}
+  .mbar a{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3.5rem;
+    color:var(--paper);text-decoration:none;font-size:.9375rem}
+  .mbar a+a{border-left:1px solid rgba(255,255,255,.12)}
+  .mbar svg{width:1.25rem;height:1.25rem;color:var(--gold-light)}
+  .mbar .mbar__book{background:var(--gold);color:var(--navy-deep);font-weight:500;border:0}
+  footer{padding-bottom:3.5rem}
 }
 
 /* ============================================================
@@ -394,30 +488,6 @@ body.nav-dark header.nav.solid{background:rgba(10,14,18,.92);border-bottom-color
 .online__steps b{display:block;font-family:var(--display);font-size:clamp(1.125rem,3.4vw,1.375rem);font-weight:400}
 .online__steps span{display:block;margin-top:.375rem;font-size:.9375rem;line-height:1.6;color:var(--graphite)}
 
-/* ============================================================
-   PROGRESS RAIL
-   Five stages of the visit, marked down the right edge. Doubles as
-   a position indicator on a very long page.
-   ============================================================ */
-.rail{
-  position:fixed;right:clamp(.75rem,2vw,1.75rem);top:50%;transform:translateY(-50%);
-  z-index:40;width:5.5rem;pointer-events:none;opacity:0;transition:opacity .6s var(--soft),color .6s linear;
-  font-size:.625rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);
-}
-.rail.on{opacity:1}
-.rail__step{white-space:nowrap}
-.rail__line{position:absolute;left:0;top:.4rem;bottom:.4rem;width:1px;background:currentColor;opacity:.22}
-.rail__fill{position:absolute;left:0;top:.4rem;width:1px;height:0;background:var(--gold);
-  box-shadow:0 0 8px rgba(201,169,97,.7)}
-.rail__step{position:relative;padding-left:1rem;margin:1.35rem 0;opacity:.3;transition:opacity .5s var(--soft)}
-.rail__step::before{content:"";position:absolute;left:-2px;top:.5em;width:5px;height:1px;
-  background:currentColor;transition:width .5s var(--soft),background-color .5s}
-.rail__step.on{opacity:1}
-.rail__step.on::before{width:11px;background:var(--gold)}
-.rail__n{display:block;font-size:.5625rem;opacity:.55;margin-bottom:.15rem}
-body.rail-light .rail{color:var(--paper)}
-@media(max-width:899.98px){.rail{display:none}}
-@media(max-height:620px){.rail{display:none}}   /* no room beside the content */
 
 /* ============================================================
    HERO — full-screen photograph, centred type over it.
@@ -442,15 +512,15 @@ body.rail-light .rail{color:var(--paper)}
 .hero__scrim{
   position:absolute;inset:0;z-index:1;pointer-events:none;
   background:
-    radial-gradient(58% 46% at 50% 46%,rgba(6,9,12,.62),transparent 72%),
-    linear-gradient(180deg,rgba(6,9,12,.72) 0%,rgba(6,9,12,.34) 34%,rgba(6,9,12,.5) 72%,rgba(10,14,18,.92) 100%);
+    radial-gradient(58% 46% at 50% 46%,rgba(6,9,12,.55),transparent 74%),
+    linear-gradient(180deg,rgba(6,9,12,.66) 0%,rgba(6,9,12,.2) 34%,rgba(6,9,12,.34) 72%,rgba(10,14,18,.92) 100%);
 }
 #top .texture{position:absolute;inset:0;z-index:1;opacity:.28;mix-blend-mode:overlay;pointer-events:none}
 #top .glow{position:absolute;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(52% 40% at 50% 44%,rgba(201,169,97,.14),transparent 72%)}
 
 .hero__wrap{position:relative;z-index:2;width:100%;text-align:center;
-  padding-block:7rem 6rem;display:flex;flex-direction:column;align-items:center}
+  padding-block:6.5rem 6.5rem;display:flex;flex-direction:column;align-items:center}
 
 .hero__eyebrow{
   font-size:.6875rem;letter-spacing:.34em;text-transform:uppercase;
@@ -459,7 +529,7 @@ body.rail-light .rail{color:var(--paper)}
 
 .hero__title{
   margin:0;font-family:var(--display);font-weight:300;
-  font-size:clamp(3rem,10.5vw,10.5rem);line-height:.88;letter-spacing:-.022em;
+  font-size:clamp(3rem,min(9.5vw,15.5vh),10rem);line-height:.88;letter-spacing:-.022em;
   color:var(--paper);text-shadow:0 4px 60px rgba(0,0,0,.7);
 }
 .hero__title em{font-style:italic;color:var(--gold-light)}
@@ -468,16 +538,22 @@ body.rail-light .rail{color:var(--paper)}
 .hero__title.in .line:nth-child(2) > span{transition-delay:.11s}
 .hero__title.in .line:nth-child(3) > span{transition-delay:.22s}
 
-.hero__rule{width:3.5rem;height:1px;background:var(--gold);margin:clamp(1.75rem,3.4vw,2.75rem) auto 0;
+.hero__rule{width:3.5rem;height:1px;background:var(--gold);margin:clamp(1.25rem,2.4vw,2rem) auto 0;
   box-shadow:0 0 12px rgba(201,169,97,.6)}
 
 .hero__sub{
-  margin:clamp(1.5rem,3vw,2rem) auto 0;max-width:46ch;
+  margin:1.25rem auto 0;max-width:46ch;
   font-size:clamp(.9375rem,1.15vw,1.0625rem);line-height:1.75;
   color:rgba(243,239,232,.78);
 }
-.hero__cta{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin-top:2.25rem}
-.hero__alt{margin:1.5rem 0 0;font-size:.8125rem;color:rgba(243,239,232,.6)}
+.hero__cta{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin-top:1.75rem}
+.hero__trust{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.375rem .75rem;margin-top:1.75rem;
+  font-size:.9375rem;color:rgba(243,239,232,.88);text-decoration:none}
+.hero__trust:hover{color:var(--paper)}
+.hero__trust b{font-weight:500;color:var(--paper)}
+.hero__stars{display:flex;gap:.1875rem}
+.hero__stars svg{width:1rem;height:1rem;fill:var(--gold)}
+.hero__alt{margin:1rem 0 0;font-size:.8125rem;color:rgba(243,239,232,.7)}
 .hero__alt a{color:var(--gold-light);text-decoration:none;
   border-bottom:1px solid rgba(224,198,140,.4);padding-bottom:1px;
   transition:border-color .3s var(--soft)}
@@ -488,7 +564,7 @@ body.rail-light .rail{color:var(--paper)}
   display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;
   padding:0 var(--gut) 1.75rem;
   font-size:.625rem;letter-spacing:.2em;text-transform:uppercase;
-  color:rgba(243,239,232,.5);
+  color:rgba(243,239,232,.7);
 }
 .hero__meta b{display:block;font-weight:400;color:rgba(243,239,232,.82);margin-top:.35rem;letter-spacing:.12em}
 .hero__scroll{display:flex;flex-direction:column;align-items:center;gap:.6rem}
@@ -499,7 +575,7 @@ body.rail-light .rail{color:var(--paper)}
 @media(max-width:899.98px){
   .hero__title{font-size:clamp(2.75rem,14vw,5rem)}
   .hero__meta{font-size:.5625rem}
-  .hero__meta .hidemob{display:none}
+  .hero__meta{display:none}
   .hero__wrap{padding-block:6rem 5.5rem}
 }
 
@@ -552,19 +628,15 @@ section{position:relative}
 @media(min-width:640px){.creds{grid-template-columns:1fr 1fr}}
 .creds dt{margin:0}
 .creds dd{margin:.5rem 0 0;font-size:.9375rem}
-.stats{display:grid;grid-template-columns:1fr;gap:2rem;padding-top:2.5rem;margin:0}
-@media(min-width:640px){.stats{grid-template-columns:repeat(3,1fr)}}
-.stats dt{font-family:var(--display);font-weight:300;line-height:1;letter-spacing:-.02em;
-  font-size:clamp(2rem,4.2vw,3.25rem);font-variant-numeric:tabular-nums}
-.stats dd{margin:.75rem 0 0;font-size:.8125rem;color:var(--graphite)}
-
+/* The training line is a full institution name, too long for half a row. */
+@media(min-width:640px){.creds__wide{grid-column:1/-1}}
 /* treatments */
 .tr__wrap{display:grid;grid-template-columns:1fr;gap:3rem;margin-top:3.5rem}
 /* The hover preview needs a real column beside the rows; below 1080 the
    rows run full width instead, which is the right call on a tablet where
    there is no hover to preview with. */
 @media(min-width:1080px){.tr__wrap{grid-template-columns:repeat(12,1fr);gap:2.5rem}
-  .tr__list{grid-column:1/9}.tr__preview{grid-column:9/13;display:block}}
+  .tr__list{grid-column:1/9}.tr__preview{grid-column:9/13}}
 .tr__list{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
 .tr__row{
   position:relative;display:block;text-decoration:none;padding:1.75rem 0;
@@ -598,10 +670,14 @@ section{position:relative}
 .tr__visits{font-size:.6875rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 .tr__arrow{width:1rem;height:1rem;flex:none;transition:transform .5s var(--soft)}
 .tr__row:hover .tr__arrow,.tr__row:focus-visible .tr__arrow{transform:translateX(6px)}
+/* Hidden by default, revealed on the wide layout. The reveal has to sit
+   AFTER this base rule: an earlier media query loses to a later rule of
+   equal specificity, which is how the panel ended up hidden at every width. */
 .tr__preview{display:none}
+@media(min-width:1080px){.tr__preview{display:block}}
 .tr__sticky{position:sticky;top:7rem}
 .tr__frame{position:relative;aspect-ratio:3/2}
-.tr__frame>*{position:absolute;inset:0;opacity:0;transition:opacity .4s var(--soft)}
+.tr__frame>*{position:absolute;inset:0;opacity:0;transition:opacity .4s var(--soft);pointer-events:none}
 .tr__frame>.on{opacity:1}
 .tr__idle{display:flex;align-items:center;justify-content:center;font-size:.6875rem;
   letter-spacing:.16em;text-transform:uppercase;color:var(--muted-soft)}
@@ -619,7 +695,7 @@ section{position:relative}
    drops that away completely and the arch sits directly on the
    section with nothing framing it.
    ============================================================ */
-#signature{position:relative;isolation:isolate;overflow:hidden;background:#0B0908}
+#signature{position:relative;isolation:isolate;overflow:hidden;background:#000}
 .sig__grid{
   position:relative;z-index:1;display:grid;grid-template-columns:1fr;gap:3rem;
   align-items:center;padding-block:var(--section);
@@ -636,7 +712,7 @@ section{position:relative}
 .sig__list li{padding:1.125rem 0;border-top:1px solid rgba(255,255,255,.14)}
 .sig__list li:last-child{border-bottom:1px solid rgba(255,255,255,.14)}
 .sig__list b{display:block;font-family:var(--display);font-size:1.25rem;font-weight:400;color:var(--paper)}
-.sig__list span{display:block;margin-top:.25rem;font-size:.9375rem;line-height:1.6;color:rgba(243,239,232,.55)}
+.sig__list span{display:block;margin-top:.25rem;font-size:.9375rem;line-height:1.6;color:rgba(243,239,232,.7)}
 
 /* the frame. Capped at the source width so it is never upscaled. */
 .sig__stage{position:relative;justify-self:center;width:100%;max-width:639.98px}
@@ -651,7 +727,9 @@ section{position:relative}
 }
 
 /* before / after */
-.cases{display:grid;gap:clamp(3rem,6vw,5rem);margin-top:3.5rem}
+.cases{display:grid;gap:clamp(2.25rem,4vw,3.5rem) 2rem;margin-top:3rem}
+@media(min-width:900px){.cases{grid-template-columns:1fr 1fr}}
+.cases__note{margin:2.5rem 0 0;max-width:52rem;font-size:.875rem;line-height:1.65;color:var(--graphite)}
 .case{min-width:0}
 .case__head{display:flex;align-items:baseline;gap:1rem;margin-bottom:1.25rem}
 .case__n{font-size:.625rem;letter-spacing:.22em;color:var(--gold-ink);padding-top:.35rem}
@@ -663,12 +741,27 @@ section{position:relative}
    crops carry about 500px of real detail. Raise it when higher-resolution
    originals arrive. */
 .ba{position:relative;user-select:none;overflow:hidden;background:var(--porcelain);
-  max-width:880px;touch-action:none}
+  touch-action:pan-y}
 .ba__layer{position:absolute;inset:0}
-.ba__tag{position:absolute;top:1rem;font-size:.6875rem;letter-spacing:.18em;text-transform:uppercase;
-  color:rgba(20,24,28,.72);pointer-events:none;
-  text-shadow:0 1px 6px rgba(255,255,255,.6)}
-.ba__tag.l{left:1rem}.ba__tag.r{right:1rem}
+
+/* One shape for every case, so the grid lines up. Both halves of a pair are
+   cropped identically, so they stay registered. */
+.case .ba .photo{aspect-ratio:2/1}
+
+/* Pair variant, for cases whose two photographs were not shot from the same
+   position. Nothing is absolutely positioned here, so the block sizes itself
+   from the images and needs no overflow clipping. */
+.ba--pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;aspect-ratio:2/1;
+  background:var(--gold);touch-action:auto;user-select:auto}
+.ba--pair figure{position:relative;margin:0;min-width:0;min-height:0}
+.ba--pair picture{display:block;height:100%}
+.ba--pair img{display:block;width:100%;height:100%;object-fit:cover}
+.ba--pair figcaption{position:absolute;top:.75rem;left:.75rem}
+.ba--pair figure+figure figcaption{left:auto;right:.75rem}
+.ba__tag{position:absolute;top:.75rem;pointer-events:none}
+.ba__tag.l{left:.75rem}.ba__tag.r{right:.75rem}
+.ba__tag,.ba--pair figcaption{padding:.3125rem .625rem;border-radius:2px;font-size:.75rem;font-weight:500;
+  letter-spacing:.04em;color:#fff;background:rgba(10,14,18,.72)}
 .ba__line{position:absolute;inset-block:0;width:1px;background:var(--gold);pointer-events:none}
 .ba__handle{
   position:absolute;top:50%;z-index:2;transform:translate(-50%,-50%);
@@ -677,12 +770,6 @@ section{position:relative}
   box-shadow:0 8px 24px -8px rgba(20,24,28,.5);transition:background-color .3s;
 }
 .ba__handle:hover{background:var(--gold-light)}
-
-@media(min-width:1080px){
-  .case{display:grid;grid-template-columns:13rem 1fr;gap:2.5rem;align-items:start}
-  .case__head{flex-direction:column;gap:.75rem;margin:0;padding-top:.5rem}
-  .case__n{padding:0}
-}
 
 /* technology */
 .tech{list-style:none;display:grid;grid-template-columns:1fr;gap:1px;margin:3.5rem 0 0;padding:0;
@@ -708,16 +795,6 @@ section{position:relative}
 .score__meta a{color:var(--gold-ink);text-decoration:none;border-bottom:1px solid currentColor}
 .rv__note{margin:2rem 0 0;font-size:.8125rem;color:var(--graphite);max-width:44rem}
 .rv__note a{color:var(--gold-ink);text-decoration:none;border-bottom:1px solid currentColor}
-.rv__card{flex:none;width:min(84vw,22rem);border:1px solid rgba(20,24,28,.1);
-  background:var(--porcelain);padding:2rem;margin:0}
-.rv__stars{display:flex;gap:.25rem}
-.rv__stars svg{width:.875rem;height:.875rem}
-.rv__card blockquote{margin:1.5rem 0 0;font-family:var(--display);font-weight:300;
-  font-size:1.375rem;line-height:1.45;letter-spacing:-.01em}
-.rv__card figcaption{display:flex;align-items:center;gap:1rem;margin-top:1.75rem;padding-top:1.5rem;
-  border-top:1px solid rgba(20,24,28,.1)}
-.rv__card figcaption .slot{width:3rem;flex:none;border-radius:50%}
-.rv__card figcaption .slot span{display:none}
 
 /* gallery */
 /* ============================================================
@@ -740,6 +817,7 @@ section{position:relative}
 .swipe.is-drag{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
 .swipe.is-drag *{pointer-events:none}
 .swipe__track{display:flex;width:max-content;gap:1rem;padding-inline:var(--gut);align-items:stretch}
+#rvVp,#galVp{margin-top:2.5rem}
 .swipe__item{flex:0 0 auto;scroll-snap-align:center}
 .swipe__track img{-webkit-user-drag:none;user-select:none}
 
@@ -761,12 +839,17 @@ section{position:relative}
 .swipe__btn svg{width:1rem;height:1rem}
 
 /* clinic gallery sizing */
-.gal__item{width:min(78vw,20rem)}
-@media(min-width:640px){.gal__item{width:min(42vw,22rem)}}
-@media(min-width:1080px){.gal__item{width:27rem}}
+.gal__item{width:min(80vw,22rem)}
+/* Three photographs fit a desktop row, so there is nothing to swipe. */
+@media(min-width:900px){
+  .gal__vp{max-width:84rem;margin-inline:auto;overflow:visible;cursor:default}
+  .gal__vp .swipe__track{display:grid;grid-template-columns:repeat(3,1fr);width:auto}
+  .gal__item{width:auto}
+  .gal__ctl{display:none}
+}
 
 /* review sizing — cards stretch to a common height */
-.rv__item{width:min(84vw,22rem);display:flex}
+.rv__item{width:min(84vw,24rem);display:flex}
 .rv__card{
   flex:1;display:flex;flex-direction:column;
   border:1px solid var(--hair);background:var(--paper);padding:2rem;margin:0;
@@ -776,16 +859,27 @@ section{position:relative}
 .rv__stars{display:flex;gap:.25rem}
 .rv__stars svg{width:.875rem;height:.875rem}
 .rv__card blockquote{margin:1.5rem 0 0;font-family:var(--display);font-weight:300;
-  font-size:1.375rem;line-height:1.45;letter-spacing:-.01em;flex:1}
+  /* Real reviews run several sentences, where the old 1.375rem pull-quote size
+     was set for four-word fragments. Smaller and looser so a full review reads
+     as a paragraph instead of a banner. */
+  font-size:1.125rem;line-height:1.55;letter-spacing:0;flex:1}
 .rv__card figcaption{margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--hair);
   font-size:.875rem;color:var(--ink)}
 .rv__card figcaption span{display:block;margin-top:.25rem;font-size:.625rem;letter-spacing:.2em;
   text-transform:uppercase;color:var(--muted)}
 
+/* Video card: portrait footage, so the frame sits nearly flush and the card
+   keeps only a thin margin. Height is capped so one card cannot tower over
+   the quotes beside it in the rail. */
+.rv__card--video{padding:.75rem}
+.rv__video{display:block;width:100%;height:auto;max-height:24rem;object-fit:cover;
+  background:var(--obsidian)}
+.rv__card--video figcaption{margin-top:1rem;padding:0 1.25rem 1.25rem;border-top:0}
+
 /* appointment */
 #appointment{background:var(--navy);color:var(--paper)}
 #appointment .eyebrow{color:var(--gold-light)}
-#appointment .body-lg{color:rgba(251,250,248,.65)}
+#appointment .body-lg{color:rgba(251,250,248,.76)}
 .ap__contact{margin:2.5rem 0 0;padding-top:2rem;border-top:1px solid rgba(255,255,255,.12);font-size:.9375rem}
 .ap__contact dt{margin-top:1.25rem}
 .ap__contact dd{margin:.5rem 0 0;color:rgba(251,250,248,.7)}
@@ -806,7 +900,7 @@ section{position:relative}
 .field input::placeholder,.field textarea::placeholder{color:transparent}
 .field label{
   position:absolute;left:0;top:1.5rem;pointer-events:none;font-size:.9375rem;
-  color:rgba(251,250,248,.5);transition:all .3s var(--soft);
+  color:rgba(251,250,248,.7);transition:all .3s var(--soft);
 }
 .field input:focus+label,.field textarea:focus+label,
 .field input:not(:placeholder-shown)+label,.field textarea:not(:placeholder-shown)+label{
@@ -837,6 +931,9 @@ section{position:relative}
    shell padding, the track's own padding-inline puts it back on the cards */
 .book__dates{margin-inline:calc(var(--gut) * -1);width:auto}
 .book__dtrack{gap:.5rem}
+.book__dates{scroll-padding-inline:var(--gut)}
+/* beside other content there is no edge to bleed to */
+@media(min-width:900px){.book__dates{margin-inline:0;scroll-padding-inline:0}.book__dtrack{padding-inline:0}}
 .book__day{
   flex:0 0 auto;scroll-snap-align:start;min-width:7rem;padding:.875rem 1rem;text-align:center;
   border:1px solid rgba(255,255,255,.18);background:transparent;color:var(--paper);
@@ -844,7 +941,7 @@ section{position:relative}
   transition:background-color .3s,border-color .3s,color .3s,opacity .3s;
 }
 .book__day b{display:block;font-size:.875rem;font-weight:500}
-.book__day span{display:block;margin-top:.25rem;font-size:.75rem;color:rgba(243,239,232,.5)}
+.book__day span{display:block;margin-top:.25rem;font-size:.75rem;color:rgba(243,239,232,.7)}
 .book__day:hover:not(:disabled){border-color:rgba(255,255,255,.45)}
 .book__day.is-on{background:var(--gold);border-color:var(--gold);color:var(--navy-deep)}
 .book__day.is-on span{color:rgba(7,17,28,.7)}
@@ -855,7 +952,7 @@ section{position:relative}
 .book__part:first-child{margin-top:0}
 .book__parth{display:flex;align-items:baseline;gap:.5rem;margin-bottom:.625rem}
 .book__parth b{font-size:.9375rem;font-weight:500;color:var(--paper)}
-.book__parth span{font-size:.75rem;color:rgba(243,239,232,.45)}
+.book__parth span{font-size:.75rem;color:rgba(243,239,232,.7)}
 .book__slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 .book__slot{
   min-height:2.75rem;                       /* 44px: the minimum comfortable tap target */
@@ -865,6 +962,8 @@ section{position:relative}
 }
 .book__slot:hover{border-color:rgba(255,255,255,.45);color:var(--paper)}
 .book__slot.is-on{background:var(--gold);border-color:var(--gold);color:var(--navy-deep);font-weight:500}
+.book__slot:disabled{opacity:.38;text-decoration:line-through;cursor:not-allowed;border-style:dashed}
+.book__slot:disabled:hover{border-color:rgba(255,255,255,.18);color:rgba(243,239,232,.85)}
 .book__slot[hidden]{display:none}
 .book__more{
   margin-top:.625rem;background:none;border:0;padding:0;cursor:pointer;font:inherit;
@@ -873,7 +972,7 @@ section{position:relative}
 }
 .book__more svg{width:.875rem;height:.875rem;transition:transform .3s var(--soft)}
 .book__more.open svg{transform:rotate(180deg)}
-.book__closed{font-size:.875rem;color:rgba(243,239,232,.5);margin:0}
+.book__closed{font-size:.875rem;color:rgba(243,239,232,.7);margin:0}
 .done{display:flex;flex-direction:column;justify-content:center;min-height:20rem;
   border:1px solid rgba(255,255,255,.12);padding:2.5rem}
 .done[hidden]{display:none}
@@ -881,17 +980,17 @@ section{position:relative}
 .done svg path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .7s .15s var(--soft) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 .done__line{margin:.75rem 0 0;font-size:.9375rem;line-height:1.65;color:rgba(243,239,232,.7);max-width:40ch}
-.done__line--dim{color:rgba(243,239,232,.45)}
+.done__line--dim{color:rgba(243,239,232,.7)}
 .done__line a{color:var(--gold-light);text-decoration:none;border-bottom:1px solid currentColor}
 .done b{color:var(--paper);font-weight:500}
 
-.book__note{margin:1rem 0 0;font-size:.75rem;line-height:1.6;color:rgba(243,239,232,.4);max-width:46ch}
+.book__note{margin:1rem 0 0;font-size:.75rem;line-height:1.6;color:rgba(243,239,232,.7);max-width:46ch}
 /* eight per row reads as a grid rather than a ragged wrap */
 @media(min-width:640px){.book__slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:900px){.book__slots{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .book__slot{text-align:center}
 
-.form .note{margin:1rem 0 0;font-size:.8125rem;color:rgba(251,250,248,.45);max-width:44ch}
+.form .note{margin:1rem 0 0;font-size:.8125rem;color:rgba(251,250,248,.7);max-width:44ch}
 .note--err{color:var(--gold-light);display:none}
 .note--err.on{display:block}
 .field__err{margin:.5rem 0 0;font-size:.75rem;color:var(--gold-light);min-height:1em}
@@ -912,15 +1011,38 @@ footer a:hover{color:var(--paper)}
 .foot__hours{margin:1.25rem 0 0;font-size:.9375rem;color:rgba(251,250,248,.7)}
 .foot__hours div{display:flex;justify-content:space-between;gap:1rem;margin-top:.625rem}
 .foot__hours div:first-child{margin-top:0}
-.foot__hours dd{margin:0;color:rgba(251,250,248,.5)}
+.foot__hours dd{margin:0;color:rgba(251,250,248,.7)}
 .foot__addr{margin:1.5rem 0 0;font-style:normal;font-size:.9375rem;line-height:1.65;color:rgba(251,250,248,.55)}
-.foot__map{display:flex;align-items:center;justify-content:center;height:10rem;
-  border:1px solid rgba(255,255,255,.1);font-size:.6875rem;letter-spacing:.16em;
-  text-transform:uppercase;color:rgba(251,250,248,.4)}
+/* Holds the Google embed. Google only serves this map light, which is loud
+   against the dark footer, so it sits a little dimmed until hovered. */
+.foot__map{position:relative;height:13rem;overflow:hidden;border-radius:4px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+@media(min-width:900px){.foot__map{height:17rem}}
+.foot__map iframe{display:block;width:100%;height:100%;
+  filter:saturate(.85) brightness(.92);transition:filter .4s var(--soft)}
+.foot__map:hover iframe{filter:none}
+.foot__maplink{margin-top:.75rem;font-size:.8125rem}
+.foot__maplink a{color:var(--gold-light);text-decoration:none}
+.foot__maplink a:hover{text-decoration:underline}
 .foot__base{display:flex;flex-direction:column;gap:.5rem;padding-block:1.5rem;
   border-top:1px solid rgba(255,255,255,.1);font-size:.8125rem;color:rgba(251,250,248,.4)}
 @media(min-width:640px){.foot__base{flex-direction:row;align-items:center;justify-content:space-between}}
+/* Keep the last footer row out from under the floating WhatsApp button,
+   which is fixed bottom-right and would otherwise sit on top of the studio
+   credit and swallow the tap. Cleared vertically rather than horizontally,
+   because the shell is centred: how near the credit comes to the button
+   depends on the viewport, so a right-hand gutter that works at 1440 still
+   collides at 1280. The figure matches the button's own height and inset. */
+.foot__base{padding-bottom:calc(1.5rem + 3.5rem + clamp(1rem,2.5vw,2rem) + env(safe-area-inset-bottom, 0px))}
 .foot__base p{margin:0}
+/* Studio credit: present but deferential — the clinic's name is the one that
+   should carry weight down here. */
+.foot__by{letter-spacing:.01em}
+.foot__by a{color:rgba(251,250,248,.72);text-decoration:none;
+  border-bottom:1px solid rgba(201,169,97,.35);padding-bottom:1px;
+  transition:color .25s var(--soft),border-color .25s var(--soft)}
+.foot__by a:hover{color:var(--gold-light);border-bottom-color:var(--gold)}
+.foot__by a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 /* ============================================================
    PHONE TYPE SCALE
@@ -963,3 +1085,87 @@ footer a:hover{color:var(--paper)}
     transition-duration:.01ms !important}
 }
 
+
+/* ── FAQ ───────────────────────────────────────────────────────────────
+   Answers the questions a patient has in the moment before booking, so it
+   sits directly above the form. Plain <dl>: no accordion, because hiding
+   six short answers behind taps costs more than it saves, and open text is
+   what a search engine can lift into a result. */
+.faq__list{display:grid;gap:0;border-top:1px solid var(--hairline)}
+.faq__item{padding:1.75rem 0;border-bottom:1px solid var(--hairline);min-width:0}
+@media(min-width:900px){
+  .faq__item{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+    gap:2.5rem;align-items:start}
+}
+.faq__item dt{font-family:var(--display);font-weight:300;
+  font-size:clamp(1.0625rem,1.6vw,1.3125rem);line-height:1.35;color:var(--ink)}
+.faq__item dd{margin:.625rem 0 0;color:var(--graphite);
+  font-size:.9375rem;line-height:1.7}
+@media(min-width:900px){.faq__item dd{margin-top:0}}
+.faq__item dd a{color:var(--ink);text-decoration:none;
+  border-bottom:1px solid rgba(201,169,97,.5);transition:border-color .25s var(--soft)}
+.faq__item dd a:hover{border-bottom-color:var(--gold)}
+
+/* The treatments hover panel previews one photograph per treatment, and five
+   of the six are still empty placeholders. One real photo among five grey
+   boxes reads as a broken feature, so the panel is hidden until the clinic
+   supplies the rest. Delete this rule to bring it back — the markup, the
+   hover wiring and the cascade fix are all still in place. */
+.tr__preview{display:none !important}
+@media(min-width:1080px){.tr__list{grid-column:1/13}}
+
+
+/* ── Reviews: slow auto-scroll ──────────────────────────────────────────────
+   The rail drifts on its own so the reviews are seen without being dragged,
+   and stops the moment anyone wants to read: on hover, on touch, on keyboard
+   focus, and on the explicit button. WCAG 2.2.2 requires that stop for any
+   motion that starts by itself and runs past five seconds. */
+.swipe__nav{align-items:center}
+/* The prev/next arrows are hidden below 900px because a thumb can just swipe.
+   The pause control is not in that category: motion that starts on its own
+   needs a visible stop at every width, so the row itself comes back on small
+   screens carrying the button alone. */
+@media(max-width:899.98px){
+  .swipe__nav{display:flex;justify-content:flex-end}
+  .swipe__nav .swipe__btn{display:none}
+  .rv__auto{margin-right:0;min-height:44px;padding-inline:1.125rem}  /* thumb-sized */
+}
+.rv__auto{display:inline-flex;align-items:center;gap:.5rem;margin-right:.5rem;
+  border:1px solid var(--hair);background:none;color:inherit;cursor:pointer;
+  padding:.5rem .875rem;border-radius:2rem;font:inherit;font-size:.75rem;
+  letter-spacing:.14em;text-transform:uppercase;
+  transition:border-color .4s var(--soft),opacity .4s var(--soft)}
+.rv__auto:hover,.rv__auto:focus-visible{border-color:var(--gold)}
+.rv__auto svg{width:.75rem;height:.75rem;fill:currentColor;flex:none}
+.rv__auto .is-play{display:none}
+.rv__auto[aria-pressed="true"] .is-play{display:block}
+.rv__auto[aria-pressed="true"] .is-pause{display:none}
+/* While drifting, snap has to be off or it fights every frame. */
+/* Smooth scrolling is inherited here, and it turns each frame's tiny
+   scrollLeft nudge into a fresh animation that restarts before it can
+   land — so the rail never actually moves. Both snap and smooth have to
+   be off while the drift drives it, and both come back when it stops. */
+#rvVp.is-auto{scroll-snap-type:none;scroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){.rv__auto{display:none}}
+
+/* ── Privacy notice ─────────────────────────────────────────────────────────
+   Its own page rather than a modal: it has to be linkable, printable and
+   readable with the main page's JavaScript doing nothing at all. */
+.legal{background:var(--porcelain);color:var(--ink)}
+.legal__top{border-bottom:1px solid var(--hair);padding:1.5rem 0}
+.legal__back{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;
+  text-decoration:none;color:inherit;opacity:.7;transition:opacity .4s var(--soft)}
+.legal__back:hover{opacity:1}
+.legal__body{max-width:44rem;padding-block:clamp(3rem,8vw,6rem)}
+.legal__body h1{font-family:var(--display);font-weight:300;letter-spacing:-.02em}
+.legal__body h2{font-family:var(--display);font-weight:300;
+  font-size:clamp(1.25rem,2.4vw,1.625rem);letter-spacing:-.01em;
+  margin:2.75rem 0 .75rem}
+.legal__body p,.legal__body li{line-height:1.7;margin:0 0 1rem}
+.legal__body ul{padding-left:1.25rem;margin:0 0 1rem}
+.legal__body li{margin-bottom:.5rem}
+.legal__body a{color:inherit;text-decoration-color:var(--gold);
+  text-underline-offset:.2em}
+.legal__date{font-size:.8125rem;opacity:.6;margin-top:-.25rem}
+.legal__addr{font-size:.875rem;opacity:.75}
+.legal__back2{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--hair)}
