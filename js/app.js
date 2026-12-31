@@ -1030,3 +1030,26 @@ swipeRail({ vp: 'galVp', track: 'galTrack', bar: 'galBar', prev: 'galPrev', next
   });
   apply();
 }());
+
+/* ============================================================
+   DIRECT LINKS — the QR code on the reception stand opens #appointment.
+   On a slow first visit the browser can miss the jump, so check again once
+   the page has loaded, unless the visitor has already started scrolling.
+   ============================================================ */
+(function () {
+  var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (location.hash.length < 2 || (nav && nav.type !== 'navigate')) return;
+  var target = document.getElementById(location.hash.slice(1));
+  if (!target) return;
+  var stopped = false;
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, function () { stopped = true; }, { passive: true, once: true });
+  });
+  function land() {
+    if (stopped || Math.abs(target.getBoundingClientRect().top) < 150) return;
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  function settle() { [0, 400, 1200].forEach(function (ms) { setTimeout(land, ms); }); }
+  if (document.readyState === 'complete') settle();
+  else window.addEventListener('load', settle);
+})();
